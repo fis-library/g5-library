@@ -1,0 +1,20 @@
+# MongoDB para desarrollo local. Usa el puerto 27017, igual que los de otras parejas:
+# no se pueden tener dos levantados a la vez.
+name: g5
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: g5-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-data:

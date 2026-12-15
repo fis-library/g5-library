@@ -1,0 +1,38 @@
+// El esqueleto expone todas las rutas, con autenticación y permisos ya aplicados.
+const request = require('supertest');
+const app = require('../../src/app');
+const { routes } = require('../../src/routes/definitions');
+
+const VALUES = { userId: 'u_123', entryId: 'e_1', listId: 'l_1', loanId: 'p_1', bookId: 'bk_0001' };
+const url = (path) => `/api/v1${path.replace(/:(\w+)/g, (_, name) => VALUES[name])}`;
+const call = ({ method, path }, token) => {
+  const req = request(app)[method](url(path));
+  return token ? req.set('Authorization', `Bearer ${token}`) : req;
+};
+const name = (r) => [r.method.toUpperCase(), r.path, r];
+
+describe.each(routes.map(name))('%s %s', (method, path, route) => {
+  test('responde 501', async () => {
+    const res = await call(route, 'dummy-u_123');
+    expect(res.status).toBe(501);
+    expect(res.body.code).toBe('NOT_IMPLEMENTED');
+  });
+
+  test('exige token', async () => {
+    const res = await call(route);
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe.each(routes.filter((r) => r.access === 'sameUser').map(name))('%s %s', (method, path, route) => {
+  test('con el token de otro usuario responde 403', async () => {
+    const res = await call(route, 'dummy-u_201');
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
+  });
+});
+
+test('/dev/events no pide token', async () => {
+  expect((await request(app).post('/api/v1/dev/events')).status).toBe(501);
+});
