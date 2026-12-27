@@ -16,6 +16,6 @@ module.exports = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/',
   mongoDbName: process.env.MONGODB_DB_NAME || 'buks_library',
   mongoTimeoutMs: Number(process.env.MONGODB_TIMEOUT_MS) || 2000,
-  // Rutas /dev/* para simular eventos entrantes. Solo para la API dummy.
-  enableDevEndpoints: bool('ENABLE_DEV_ENDPOINTS', true), // Recuerda poner ENABLE_DEV_ENDPOINTS=false en producción/CI para no dejar expuesta la ruta pública /dev/events
+  // Rutas /dev/* para simular eventos entrantes. Desactivadas por defecto (poner ENABLE_DEV_ENDPOINTS=true en local si hace falta).
+  enableDevEndpoints: bool('ENABLE_DEV_ENDPOINTS', false),
 };
