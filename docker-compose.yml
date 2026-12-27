@@ -7,7 +7,7 @@ services:
     image: mongo:7
     container_name: g5-mongo
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -16,5 +16,27 @@ services:
       timeout: 5s
       retries: 5
 
+  library:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      MONGODB_URI: "mongodb://mongo:27017/"
+      MONGODB_DB_NAME: "buks_library"
+      ENABLE_DEV_ENDPOINTS: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # Descomenta solo si necesitas llamar al micro sin pasar por el gateway:
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+    networks:
+      - default
+      - buks
+
 volumes:
   mongo-data:
+
+networks:
+  buks:
+    external: true

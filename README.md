@@ -3,10 +3,10 @@
 API dummy del micro de Biblioteca de G5 (Alejandro y Javier): libros del usuario, listas y préstamos.
 Requisitos: `requirements/requirements-library.md` del repositorio `docs`.
 
-Stack: Node.js + Express + MongoDB (mongoose). Puerto local **8012** (provisional), base de datos `library_db`.
+Stack: Node.js + Express + MongoDB (mongoose). Puerto local **8000**, base de datos `buks_library`.
 
 > **Estado: esqueleto.** Las rutas están registradas y aplican la autenticación y los permisos,
-> pero responden `501 NOT_IMPLEMENTED`. Solo `/health`, `/ready`, `/schema` y `/docs` funcionan del todo.
+> pero responden `501 NOT_IMPLEMENTED`. Solo `/health`, `/ready`, `/openapi.json` y `/docs` funcionan del todo.
 
 ## Arranque
 
@@ -15,17 +15,17 @@ Hace falta Node 22 o más reciente y Docker (para MongoDB).
 ```bash
 docker compose up -d mongo
 npm install
-cp .env.example .env    # opcional
-npm run dev             # http://localhost:8012
+cp .env.example .env    # opcional; usa ENABLE_DEV_ENDPOINTS=true en local si necesitas /dev/events
+npm run dev             # http://localhost:8000
 npm test                # no necesita MongoDB
 ```
 
-Swagger: http://localhost:8012/api/v1/docs
+Swagger: http://localhost:8000/api/v1/library/docs 
 
 ## Convenciones dummy
 
 - Usuario: `Authorization: Bearer dummy-u_123`. Plan: `X-Plan: BASIC | MEDIUM | ADVANCED` (por defecto `BASIC`).
-- Base `/api/v1`, sin barra final, JSON en camelCase.
+- Base `/api/v1/library`, sin barra final, JSON en camelCase.
 - Paginación `?limit=20&offset=0`. Errores `{"code": "...", "message": "..."}`.
 - Límites de cada plan: `src/config/plans.js`.
 
@@ -50,7 +50,7 @@ Para implementar una ruta: modelo en `models/`, lógica en `services/`, añadir 
 
 ## Pendiente
 
-- Los contratos de `/users/{userId}/...` son propuestas, sin acordar con las otras parejas.
+- Los contratos de `api/v1/library/users/{userId}/...` son propuestas, sin acordar con las otras parejas.
 - Importar y exportar (FREQ-023 y 024) quedan para después y no tienen ruta.
 - `maxBooks` (total de libros) está descartado según la minuta del 2026-12-09: falta cambiar el límite.
 - `requirements-library.md` conserva los límites antiguos.

@@ -11,9 +11,9 @@ const openapi = buildOpenApi(definitions);
 
 const app = express();
 app.use(express.json());
-app.get('/api/v1/schema', (req, res) => res.json(openapi));
-app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(openapi));
-app.use('/api/v1', buildRouter(definitions));
+app.get('/api/v1/library/openapi.json', (req, res) => res.json(openapi));
+app.use('/api/v1/library/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/api/v1/library', buildRouter(definitions));
 app.use(notFound);
 app.use(errorHandler);
 

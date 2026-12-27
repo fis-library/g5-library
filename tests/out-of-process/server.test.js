@@ -2,7 +2,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 const port = 3999;
-const base = `http://localhost:${port}/api/v1`;
+const base = `http://localhost:${port}/api/v1/library`;
 let server;
 
 beforeAll((done) => {
@@ -22,7 +22,7 @@ test('el servidor arrancado responde en /health', async () => {
 });
 
 test('una ruta de la biblioteca pide token y responde 501 con él', async () => {
-  expect((await fetch(`${base}/library/books`)).status).toBe(401);
-  const res = await fetch(`${base}/library/books`, { headers: { Authorization: 'Bearer dummy-u_123' } });
+  expect((await fetch(`${base}/books`)).status).toBe(401);
+  const res = await fetch(`${base}/books`, { headers: { Authorization: 'Bearer dummy-u_123' } });
   expect(res.status).toBe(501);
 });

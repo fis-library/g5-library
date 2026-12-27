@@ -46,7 +46,7 @@ const buildOpenApi = (definitions) => {
         'Microservicio de Biblioteca (G5). Autenticación dummy con `Authorization: Bearer dummy-<userId>`, ' +
         'plan con `X-Plan` (BASIC, MEDIUM, ADVANCED).',
     },
-    servers: [{ url: '/api/v1' }],
+    servers: [{ url: '/api/v1/library' }],
     paths,
     components: {
       securitySchemes: {
