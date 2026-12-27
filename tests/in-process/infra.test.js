@@ -10,27 +10,27 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('rutas internas', () => {
   test('health', async () => {
-    const res = await request(app).get('/api/v1/health');
+    const res = await request(app).get('/api/v1/library/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
   });
 
   test('ready con MongoDB', async () => {
     jest.spyOn(db, 'ping').mockResolvedValue();
-    expect((await request(app).get('/api/v1/ready')).status).toBe(200);
+    expect((await request(app).get('/api/v1/library/ready')).status).toBe(200);
   });
 
   test('ready sin MongoDB', async () => {
     jest.spyOn(db, 'ping').mockRejectedValue(new Error('caído'));
-    const res = await request(app).get('/api/v1/ready');
+    const res = await request(app).get('/api/v1/library/ready');
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('DEPENDENCY_UNAVAILABLE');
   });
 
   test('esquema OpenAPI y Swagger', async () => {
-    const schema = await request(app).get('/api/v1/schema');
-    expect(schema.body.paths['/library/books/{entryId}']).toHaveProperty('delete');
-    expect((await request(app).get('/api/v1/docs/')).status).toBe(200);
+    const schema = await request(app).get('/api/v1/library/openapi.json');
+    expect(schema.body.paths['/books/{entryId}']).toHaveProperty('delete');
+    expect((await request(app).get('/api/v1/library/docs/')).status).toBe(200);
   });
 });
 
