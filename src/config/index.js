@@ -12,10 +12,10 @@ const bool = (name, fallback) =>
 
 module.exports = {
   serviceName: 'library',
-  port: Number(process.env.PORT) || 8012,
+  port: Number(process.env.PORT) || 8000,
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/',
-  mongoDbName: process.env.MONGODB_DB_NAME || 'library_db',
+  mongoDbName: process.env.MONGODB_DB_NAME || 'buks_library',
   mongoTimeoutMs: Number(process.env.MONGODB_TIMEOUT_MS) || 2000,
   // Rutas /dev/* para simular eventos entrantes. Solo para la API dummy.
-  enableDevEndpoints: bool('ENABLE_DEV_ENDPOINTS', true),
+  enableDevEndpoints: bool('ENABLE_DEV_ENDPOINTS', true), // Recuerda poner ENABLE_DEV_ENDPOINTS=false en producción/CI para no dejar expuesta la ruta pública /dev/events
 };

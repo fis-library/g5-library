@@ -4,7 +4,7 @@ const app = require('../../src/app');
 const { routes } = require('../../src/routes/definitions');
 
 const VALUES = { userId: 'u_123', entryId: 'e_1', listId: 'l_1', loanId: 'p_1', bookId: 'bk_0001' };
-const url = (path) => `/api/v1${path.replace(/:(\w+)/g, (_, name) => VALUES[name])}`;
+const url = (path) => `/api/v1/library${path.replace(/:(\w+)/g, (_, name) => VALUES[name])}`;
 const call = ({ method, path }, token) => {
   const req = request(app)[method](url(path));
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
@@ -34,5 +34,5 @@ describe.each(routes.filter((r) => r.access === 'sameUser').map(name))('%s %s', 
 });
 
 test('/dev/events no pide token', async () => {
-  expect((await request(app).post('/api/v1/dev/events')).status).toBe(501);
+  expect((await request(app).post('/api/v1/library/dev/events')).status).toBe(501);
 });
