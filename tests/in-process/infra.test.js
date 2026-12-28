@@ -1,7 +1,6 @@
 const request = require('supertest');
 const app = require('../../src/app');
 const db = require('../../src/db');
-const { authenticate } = require('../../src/middlewares/auth');
 const { getPlan } = require('../../src/utils/plans');
 
 const withHeader = (value) => ({ get: () => value });
@@ -31,21 +30,6 @@ describe('rutas internas', () => {
     const schema = await request(app).get('/api/v1/library/openapi.json');
     expect(schema.body.paths['/books/{entryId}']).toHaveProperty('delete');
     expect((await request(app).get('/api/v1/library/docs/')).status).toBe(200);
-  });
-});
-
-describe('token dummy', () => {
-  test('sin cabecera es anónimo', () => {
-    expect(authenticate(undefined)).toBeNull();
-  });
-
-  test('alias de usuario conocido y desconocido', () => {
-    expect(authenticate('Bearer dummy-u_123')).toEqual({ id: 'u_123', alias: 'lector_34' });
-    expect(authenticate('Bearer dummy-u_999').alias).toBe('u_999');
-  });
-
-  test.each(['Bearer abc', 'Bearer dummy-', 'Token dummy-u_123', 'Bearer'])('rechaza "%s"', (header) => {
-    expect(() => authenticate(header)).toThrow(expect.objectContaining({ status: 401 }));
   });
 });
 

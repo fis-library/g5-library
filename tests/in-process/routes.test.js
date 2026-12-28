@@ -3,7 +3,7 @@ const request = require('supertest');
 const app = require('../../src/app');
 const { routes } = require('../../src/routes/definitions');
 
-const VALUES = { userId: 'u_123', entryId: 'e_1', listId: 'l_1', loanId: 'p_1', bookId: 'bk_0001' };
+const VALUES = { userId: '675f1a2b3c4d5e6f7a8b9c0d', entryId: 'e_1', listId: 'l_1', loanId: 'p_1', bookId: 'bk_0001' };
 const url = (path) => `/api/v1/library${path.replace(/:(\w+)/g, (_, name) => VALUES[name])}`;
 const call = ({ method, path }, token) => {
   const req = request(app)[method](url(path));
@@ -13,7 +13,7 @@ const name = (r) => [r.method.toUpperCase(), r.path, r];
 
 describe.each(routes.map(name))('%s %s', (method, path, route) => {
   test('responde 501', async () => {
-    const res = await call(route, 'dummy-u_123');
+    const res = await call(route, 'dummy-675f1a2b3c4d5e6f7a8b9c0d');
     expect(res.status).toBe(501);
     expect(res.body.code).toBe('NOT_IMPLEMENTED');
   });
@@ -21,13 +21,13 @@ describe.each(routes.map(name))('%s %s', (method, path, route) => {
   test('exige token', async () => {
     const res = await call(route);
     expect(res.status).toBe(401);
-    expect(res.body.code).toBe('UNAUTHENTICATED');
+    expect(res.body.code).toBe('UNAUTHORIZED');
   });
 });
 
 describe.each(routes.filter((r) => r.access === 'sameUser').map(name))('%s %s', (method, path, route) => {
   test('con el token de otro usuario responde 403', async () => {
-    const res = await call(route, 'dummy-u_201');
+    const res = await call(route, 'dummy-675f1a2b3c4d5e6f7a8b9c01');
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('FORBIDDEN');
   });

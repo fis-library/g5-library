@@ -20,10 +20,16 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      ENV: "${ENV:-local}"
       PORT: "8000"
       MONGODB_URI: "mongodb://mongo:27017/"
       MONGODB_DB_NAME: "buks_library"
+      JWT_PUBLIC_KEY: "${JWT_PUBLIC_KEY:-}"
+      # Auth arrancado aparte en el puerto 8000 de tu máquina.
+      JWT_JWKS_URL: "http://host.docker.internal:8000/api/v1/authentication/.well-known/jwks.json"
       ENABLE_DEV_ENDPOINTS: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       mongo:
         condition: service_healthy

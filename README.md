@@ -22,9 +22,17 @@ npm test                # no necesita MongoDB
 
 Swagger: http://localhost:8000/api/v1/library/docs 
 
-## Convenciones dummy
+## Autenticación
 
-- Usuario: `Authorization: Bearer dummy-u_123`. Plan: `X-Plan: BASIC | MEDIUM | ADVANCED` (por defecto `BASIC`).
+- `Authorization: Bearer <token>`, con el JWT RS256 de Auth. Se comprueban firma, `exp`, `iss` y `aud`; el usuario es el `sub`.
+- Clave pública: `JWT_PUBLIC_KEY` (producción) o, si está vacía, el JWKS de `JWT_JWKS_URL` (local).
+- Con `ENV=local` o `ENV=ci` también vale `Bearer dummy-<userId>`. **En producción, `ENV=prod`.**
+- Sin Docker, Auth y este micro usan el puerto 8000: cambia `PORT` en uno de los dos.
+- Guía: `infrastructure/jwt-guide.md` del repositorio `docs`.
+
+## Convenciones
+
+- Plan (de prueba): `X-Plan: BASIC | MEDIUM | ADVANCED` (por defecto `BASIC`).
 - Base `/api/v1/library`, sin barra final, JSON en camelCase.
 - Paginación `?limit=20&offset=0`. Errores `{"code": "...", "message": "..."}`.
 - Límites de cada plan: `src/config/plans.js`.
@@ -36,8 +44,8 @@ src/
   app.js, server.js   aplicación Express y arranque
   config/             variables de entorno y límites de cada plan
   routes/             definitions.js (todas las rutas) e index.js (router)
-  middlewares/        autenticación dummy y errores
-  utils/              errores, planes, paginación, eventos y datos mock
+  middlewares/        autenticación (JWT) y errores
+  utils/              claves del JWT, errores, planes, paginación, eventos y datos mock
   models/             modelos de mongoose (por rellenar)
   data/               datos de prueba de Catálogo y Autenticación
 tests/
