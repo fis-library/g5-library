@@ -1,4 +1,4 @@
-// El plan llega en la cabecera X-Plan. Más adelante vendrá del JWT o de SPACE (por decidir).
+// El plan llega en la cabecera X-Plan. Más adelante se consultará a SPACE con el userId.
 const { PLAN_ORDER, PLAN_LIMITS, DEFAULT_PLAN } = require('../config/plans');
 const ApiError = require('./apiError');
 

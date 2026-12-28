@@ -1,29 +1,51 @@
-// Autenticación dummy: "Authorization: Bearer dummy-<userId>".
-// Más adelante: validar el JWT con la clave pública de Autenticación.
+// Autenticación: "Authorization: Bearer <JWT de Auth>".
+// Contrato: infrastructure/conventions.md (punto 4) y jwt-guide.md del repositorio docs.
+const jwt = require('jsonwebtoken');
+const config = require('../config');
 const ApiError = require('../utils/apiError');
-const { getUser } = require('../utils/mockData');
+const { getKey } = require('../utils/jwtKeys');
 
-const PREFIX = 'dummy-';
+const DUMMY_PREFIX = 'dummy-';
 
-const unauthenticated = (message) => new ApiError(401, 'UNAUTHENTICATED', message);
-
-// Devuelve null si no hay cabecera y lanza 401 si está mal formada.
-const authenticate = (header) => {
-  if (!header) return null;
-  const [keyword, token, ...rest] = header.trim().split(/\s+/);
-  if (keyword !== 'Bearer' || !token || rest.length > 0) {
-    throw unauthenticated('Cabecera Authorization no válida.');
-  }
-  if (!token.startsWith(PREFIX) || token.length === PREFIX.length) {
-    throw unauthenticated('Token no válido. Formato: Bearer dummy-<userId>.');
-  }
-  const id = token.slice(PREFIX.length);
-  return { id, alias: getUser(id)?.alias ?? id };
+const VERIFY_OPTIONS = {
+  algorithms: ['RS256'], // Fijo: nunca el que diga la cabecera del token.
+  issuer: 'buks-auth',
+  audience: 'buks',
+  clockTolerance: 10,
 };
 
-const requireUser = (req, res, next) => {
-  req.user = authenticate(req.get('authorization'));
-  if (!req.user) throw unauthenticated('Necesitas iniciar sesión.');
+const unauthorized = (message) => new ApiError(401, 'UNAUTHORIZED', message);
+
+const verify = async (token) => {
+  const kid = jwt.decode(token, { complete: true })?.header.kid;
+  const claims = jwt.verify(token, await getKey(kid), VERIFY_OPTIONS);
+  const { sub, username, roles, iat, exp } = claims;
+  if (!sub || !username || !Array.isArray(roles) || !iat || !exp) throw new Error('Faltan claims');
+  return { id: sub, username, roles };
+};
+
+// Devuelve null si no hay cabecera y lanza 401 si el token no es válido.
+const authenticate = async (header) => {
+  if (!header) return null;
+  const [scheme, token, ...rest] = header.trim().split(/\s+/);
+  if (scheme !== 'Bearer' || !token || rest.length > 0) {
+    throw unauthorized('Cabecera Authorization no válida.');
+  }
+  // Token de prueba "dummy-<userId>", solo fuera de producción.
+  if (config.allowDummyToken && token.startsWith(DUMMY_PREFIX) && token.length > DUMMY_PREFIX.length) {
+    const id = token.slice(DUMMY_PREFIX.length);
+    return { id, username: id, roles: ['user'] };
+  }
+  try {
+    return await verify(token);
+  } catch {
+    throw unauthorized('El token no es válido o ha caducado.');
+  }
+};
+
+const requireUser = async (req, res, next) => {
+  req.user = await authenticate(req.get('authorization'));
+  if (!req.user) throw unauthorized('Necesitas iniciar sesión.');
   next();
 };
 

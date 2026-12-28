@@ -21,7 +21,7 @@ const operation = (d) => {
     summary: d.summary,
     description: `Requisitos: ${d.requirements}.${pending}`,
     parameters: params,
-    security: d.access === 'public' ? [] : [{ dummyBearer: [] }],
+    security: d.access === 'public' ? [] : [{ bearerAuth: [] }],
     responses,
   };
 };
@@ -43,14 +43,19 @@ const buildOpenApi = (definitions) => {
       title: 'API de Biblioteca (dummy)',
       version: '0.1.0',
       description:
-        'Microservicio de Biblioteca (G5). Autenticación dummy con `Authorization: Bearer dummy-<userId>`, ' +
+        'Microservicio de Biblioteca (G5). Autenticación con el JWT de Auth (`Authorization: Bearer <token>`), ' +
         'plan con `X-Plan` (BASIC, MEDIUM, ADVANCED).',
     },
     servers: [{ url: '/api/v1/library' }],
     paths,
     components: {
       securitySchemes: {
-        dummyBearer: { type: 'http', scheme: 'bearer', description: 'Token dummy: `dummy-<userId>`.' },
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'JWT de Auth. Fuera de producción también vale `dummy-<userId>`.',
+        },
       },
       schemas: {
         Error: {
