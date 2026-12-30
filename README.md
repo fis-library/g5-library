@@ -17,7 +17,7 @@ docker compose up -d mongo
 npm install
 cp .env.example .env    # opcional; usa ENABLE_DEV_ENDPOINTS=true en local si necesitas /dev/events
 npm run dev             # http://localhost:8000
-npm test                # no necesita MongoDB
+npm test                # necesita MongoDB en marcha
 ```
 
 Swagger: http://localhost:8000/api/v1/library/docs 
@@ -46,7 +46,7 @@ src/
   routes/             definitions.js (todas las rutas) e index.js (router)
   middlewares/        autenticación (JWT) y errores
   utils/              claves del JWT, errores, planes, paginación, eventos y datos mock
-  models/             modelos de mongoose (por rellenar)
+  models/             modelos de mongoose: Entry (libro del usuario); faltan listas y préstamos
   data/               datos de prueba de Catálogo y Autenticación
 tests/
   in-process/         pruebas contra la aplicación en el mismo proceso
