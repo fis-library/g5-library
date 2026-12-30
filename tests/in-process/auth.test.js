@@ -24,7 +24,7 @@ const load = (env) => {
   }
 };
 
-const get = (app, token, path = '/books') => {
+const get = (app, token, path = '/lists') => {
   const req = request(app).get(`/api/v1/library${path}`);
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 };

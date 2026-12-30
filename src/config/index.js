@@ -19,6 +19,7 @@ module.exports = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/',
   mongoDbName: process.env.MONGODB_DB_NAME || 'buks_library',
   mongoTimeoutMs: Number(process.env.MONGODB_TIMEOUT_MS) || 2000,
+  mongoSocketTimeoutMs: 5000, // Con el reintento del driver, sigue por debajo de los 15 s del gateway.
   // Clave pública de Auth en PEM (admite \n en una sola línea). Vacía: se usa el JWKS.
   jwtPublicKey: (process.env.JWT_PUBLIC_KEY ?? '').replaceAll('\\n', '\n').trim(),
   jwtJwksUrl: process.env.JWT_JWKS_URL || 'http://localhost:8000/api/v1/authentication/.well-known/jwks.json',

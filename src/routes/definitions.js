@@ -1,5 +1,9 @@
 // Todas las rutas del micro. De aquí salen el router y el documento OpenAPI.
-// Para implementar una: añade "handler" con la función que la atiende.
+// Para implementar una: añade "handler" con la función que la atiende y, para la documentación,
+// "query" (parámetros), "body" (esquema), "success" ([estado, esquema]) y "errors" ({ estado: descripción }).
+const books = require('../controllers/books');
+const { entryParams } = require('../openapiSchemas');
+
 const BOOKS = 'Libros';
 const LISTS = 'Listas';
 const LOANS = 'Préstamos';
@@ -17,12 +21,31 @@ const route = (method, path, tag, summary, requirements, options = {}) => ({
 
 const sameUser = { access: 'sameUser' };
 
+const INVALID = 'Datos no válidos (VALIDATION_ERROR)';
+const NO_ENTRY = 'No está en la biblioteca del usuario (ENTRY_NOT_FOUND)';
+
 const routes = [
-  route('get', '/books', BOOKS, 'Ver mi biblioteca (filtros, búsqueda, orden)', 'FREQ-002'),
-  route('post', '/books', BOOKS, 'Añadir un libro', 'FREQ-001, PREQ-001'),
-  route('get', '/books/:entryId', BOOKS, 'Detalle de un libro de mi biblioteca', 'FREQ-003'),
-  route('put', '/books/:entryId', BOOKS, 'Editar un libro o cambiar su estado de lectura', 'FREQ-004, FREQ-005, FREQ-006'),
-  route('delete', '/books/:entryId', BOOKS, 'Quitar un libro', 'FREQ-008'),
+  route('get', '/books', BOOKS, 'Ver mi biblioteca (filtros, búsqueda, orden)', 'FREQ-002', {
+    handler: books.list, query: entryParams, success: [200, 'EntryPage'], errors: { 400: INVALID },
+  }),
+  route('post', '/books', BOOKS, 'Añadir un libro', 'FREQ-001, FREQ-006', {
+    handler: books.add, body: 'NewEntry', success: [201, 'Entry'],
+    errors: {
+      400: INVALID,
+      409: 'Ya está en la biblioteca (ENTRY_ALREADY_EXISTS)',
+      422: 'No está en el catálogo (BOOK_NOT_FOUND)',
+    },
+  }),
+  route('get', '/books/:entryId', BOOKS, 'Detalle de un libro de mi biblioteca', 'FREQ-003', {
+    handler: books.get, success: [200, 'Entry'], errors: { 404: NO_ENTRY },
+  }),
+  route('put', '/books/:entryId', BOOKS, 'Editar un libro o cambiar su estado de lectura', 'FREQ-004, FREQ-005, FREQ-006', {
+    handler: books.update, body: 'EntryUpdate', success: [200, 'Entry'],
+    errors: { 400: INVALID, 404: NO_ENTRY, 409: 'Ha cambiado mientras se editaba (CONFLICT)' },
+  }),
+  route('delete', '/books/:entryId', BOOKS, 'Quitar un libro', 'FREQ-008', {
+    handler: books.remove, success: [204], errors: { 404: NO_ENTRY },
+  }),
 
   route('get', '/lists', LISTS, 'Ver mis listas', 'FREQ-012'),
   route('post', '/lists', LISTS, 'Crear una lista', 'FREQ-011, PREQ-002'),

@@ -1,8 +1,9 @@
 // Documento OpenAPI generado a partir de las definiciones de rutas.
-const error = (description) => ({
-  description,
-  content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
-});
+const { schemas } = require('./openapiSchemas');
+
+const jsonContent = (name) => ({ 'application/json': { schema: { $ref: `#/components/schemas/${name}` } } });
+
+const error = (description) => ({ description, content: jsonContent('Error') });
 
 const operation = (d) => {
   const params = [...d.path.matchAll(/:(\w+)/g)].map(([, name]) => ({
@@ -12,15 +13,22 @@ const operation = (d) => {
     schema: { type: 'string' },
   }));
   const responses = {};
+  if (d.success) {
+    const [status, schema] = d.success;
+    responses[status] = { description: 'Correcto', ...(schema && { content: jsonContent(schema) }) };
+  }
+  for (const [status, description] of Object.entries(d.errors ?? {})) responses[status] = error(description);
   if (d.access !== 'public') responses[401] = error('Falta el token o no es válido');
   if (d.access === 'sameUser') responses[403] = error('El token es de otro usuario');
-  if (!d.handler) responses[501] = error('Pendiente de implementar');
+  if (d.handler) responses[503] = error('MongoDB no responde');
+  else responses[501] = error('Pendiente de implementar');
   const pending = d.handler ? '' : ' **Pendiente de implementar** (responde 501).';
   return {
     tags: [d.tag],
     summary: d.summary,
     description: `Requisitos: ${d.requirements}.${pending}`,
-    parameters: params,
+    parameters: [...params, ...(d.query ?? [])],
+    ...(d.body && { requestBody: { required: true, content: jsonContent(d.body) } }),
     security: d.access === 'public' ? [] : [{ bearerAuth: [] }],
     responses,
   };
@@ -57,13 +65,7 @@ const buildOpenApi = (definitions) => {
           description: 'JWT de Auth. Fuera de producción también vale `dummy-<userId>`.',
         },
       },
-      schemas: {
-        Error: {
-          type: 'object',
-          required: ['code', 'message'],
-          properties: { code: { type: 'string' }, message: { type: 'string' } },
-        },
-      },
+      schemas,
     },
   };
 };
