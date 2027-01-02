@@ -10,6 +10,9 @@ const open = async () => {
   await mongoose.connect(config.mongoUri, {
     dbName: config.mongoDbName,
     serverSelectionTimeoutMS: config.mongoTimeoutMs,
+    // Sin estos dos límites, una petición espera sin fin si MongoDB se cuelga con la conexión abierta.
+    connectTimeoutMS: config.mongoTimeoutMs,
+    socketTimeoutMS: config.mongoSocketTimeoutMs,
     // El driver lo carga con import(), que Jest no admite: sin esto fallan las pruebas con MongoDB.
     runtimeAdapters: { os },
   });

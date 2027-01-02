@@ -1,12 +1,12 @@
 # g5-library · Microservicio de Biblioteca
 
-API dummy del micro de Biblioteca de G5 (Alejandro y Javier): libros del usuario, listas y préstamos.
+Micro de Biblioteca de G5 (Alejandro y Javier): libros del usuario, listas y préstamos.
 Requisitos: `requirements/requirements-library.md` del repositorio `docs`.
 
 Stack: Node.js + Express + MongoDB (mongoose). Puerto local **8000**, base de datos `buks_library`.
 
-> **Estado: esqueleto.** Las rutas están registradas y aplican la autenticación y los permisos,
-> pero responden `501 NOT_IMPLEMENTED`. Solo `/health`, `/ready`, `/openapi.json` y `/docs` funcionan del todo.
+> **Estado:** funcionan las cinco rutas de `/books`, con Catálogo simulado. Las demás aplican la
+> autenticación y los permisos, pero responden `501 NOT_IMPLEMENTED`.
 
 ## Arranque
 
@@ -34,7 +34,9 @@ Swagger: http://localhost:8000/api/v1/library/docs
 
 - Plan (de prueba): `X-Plan: BASIC | MEDIUM | ADVANCED` (por defecto `BASIC`).
 - Base `/api/v1/library`, sin barra final, JSON en camelCase.
-- Paginación `?limit=20&offset=0`. Errores `{"code": "...", "message": "..."}`.
+- Paginación `?limit=20&offset=0` → `{"items", "total", "limit", "offset"}`.
+- Errores `{"code", "message"}`; los de validación (400) añaden `details.fields`, con un mensaje
+  por campo, salvo si el cuerpo no es un objeto JSON válido.
 - Límites de cada plan: `src/config/plans.js`.
 
 ## Estructura
@@ -45,7 +47,11 @@ src/
   config/             variables de entorno y límites de cada plan
   routes/             definitions.js (todas las rutas) e index.js (router)
   middlewares/        autenticación (JWT) y errores
-  utils/              claves del JWT, errores, planes, paginación, eventos y datos mock
+  controllers/        leen la petición y escriben la respuesta
+  validators/         comprueban el cuerpo y los parámetros
+  services/           reglas de negocio
+  clients/            otros micros: Catálogo, simulado con data/books.json
+  utils/              claves del JWT, errores, planes, paginación, eventos, ISBN, búsqueda de texto y datos mock
   models/             modelos de mongoose: Entry (libro del usuario); faltan listas y préstamos
   data/               datos de prueba de Catálogo y Autenticación
 tests/
@@ -53,11 +59,14 @@ tests/
   out-of-process/     pruebas contra el servidor arrancado aparte
 ```
 
-Para implementar una ruta: modelo en `models/`, lógica en `services/`, añadir `handler` a la ruta en
-`routes/definitions.js`, probarla y excluirla de `tests/in-process/routes.test.js`.
+Para implementar una ruta: validador, servicio y controlador; añadir `handler` y su documentación en
+`routes/definitions.js`, y probarla. `/books` sirve de ejemplo.
 
 ## Pendiente
 
+- Catálogo está simulado: solo se pueden añadir los libros de `data/books.json`.
+- `library.book.status_changed` solo se escribe en consola, y sus datos están por confirmar con G3.
+- Al implementar préstamos y listas: no quitar un libro prestado ni su «lo tengo», y sacarlo de las listas al quitarlo.
 - Los contratos de `api/v1/library/users/{userId}/...` son propuestas, sin acordar con las otras parejas.
 - Importar y exportar (FREQ-023 y 024) quedan para después y no tienen ruta.
 - `maxBooks` (total de libros) está descartado según la minuta del 2026-12-09: falta cambiar el límite.

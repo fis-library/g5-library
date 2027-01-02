@@ -19,15 +19,15 @@ afterAll((done) => {
   server.kill();
 });
 
-const getBooks = (token) =>
-  fetch(`${base}/books`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+const getLists = (token) =>
+  fetch(`${base}/lists`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
 
 test('el servidor arrancado responde en /health', async () => {
   expect((await fetch(`${base}/health`)).status).toBe(200);
 });
 
 test('una ruta de la biblioteca pide un JWT y responde 501 con él', async () => {
-  expect((await getBooks()).status).toBe(401);
-  expect((await getBooks(`dummy-${USER_ID}`)).status).toBe(401);
-  expect((await getBooks(sign(keys.privateKey))).status).toBe(501);
+  expect((await getLists()).status).toBe(401);
+  expect((await getLists(`dummy-${USER_ID}`)).status).toBe(401);
+  expect((await getLists(sign(keys.privateKey))).status).toBe(501);
 });

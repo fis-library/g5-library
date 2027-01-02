@@ -1,4 +1,4 @@
-// El esqueleto expone todas las rutas, con autenticación y permisos ya aplicados.
+// Todas las rutas aplican autenticación y permisos; las pendientes responden 501. No necesita MongoDB.
 const request = require('supertest');
 const app = require('../../src/app');
 const { routes } = require('../../src/routes/definitions');
@@ -12,17 +12,17 @@ const call = ({ method, path }, token) => {
 const name = (r) => [r.method.toUpperCase(), r.path, r];
 
 describe.each(routes.map(name))('%s %s', (method, path, route) => {
-  test('responde 501', async () => {
-    const res = await call(route, 'dummy-675f1a2b3c4d5e6f7a8b9c0d');
-    expect(res.status).toBe(501);
-    expect(res.body.code).toBe('NOT_IMPLEMENTED');
-  });
-
   test('exige token', async () => {
     const res = await call(route);
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('UNAUTHORIZED');
   });
+});
+
+test.each(routes.filter((r) => !r.handler).map(name))('%s %s responde 501', async (method, path, route) => {
+  const res = await call(route, 'dummy-675f1a2b3c4d5e6f7a8b9c0d');
+  expect(res.status).toBe(501);
+  expect(res.body.code).toBe('NOT_IMPLEMENTED');
 });
 
 describe.each(routes.filter((r) => r.access === 'sameUser').map(name))('%s %s', (method, path, route) => {

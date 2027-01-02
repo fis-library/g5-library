@@ -18,6 +18,12 @@ const methodNotAllowed = (allowed) => (req, res) => {
   throw new ApiError(405, 'METHOD_NOT_ALLOWED', `Método ${req.method} no permitido.`);
 };
 
+// Conecta con MongoDB si aún no lo está; si no puede, el gestor de errores responde 503.
+const requireDb = async (req, res, next) => {
+  await db.connect();
+  next();
+};
+
 const buildRouter = (definitions) => {
   const router = Router({ strict: true });
 
@@ -35,7 +41,7 @@ const buildRouter = (definitions) => {
   for (const [path, group] of byPath) {
     const chain = router.route(path);
     for (const d of group) {
-      chain[d.method](...GUARDS[d.access], d.handler ?? stub(d.summary));
+      chain[d.method](...GUARDS[d.access], ...(d.handler ? [requireDb, d.handler] : [stub(d.summary)]));
     }
     chain.all(methodNotAllowed(group.map((d) => d.method.toUpperCase()).join(', ')));
   }

@@ -19,7 +19,7 @@ afterAll(async () => {
 });
 
 test('al conectar se crean los índices, y repetirlo no falla', async () => {
-  const expected = ['_id_', 'userId_1_bookId_1', 'userId_1_createdAt_-1'];
+  const expected = ['_id_', 'userId_1_bookId_1', 'userId_1_createdAt_-1__id_-1'];
   expect(await indexNames()).toEqual(expected);
   await db.close();
   await db.connect();

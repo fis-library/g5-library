@@ -5,6 +5,9 @@ const { schemaOptions, requiredText, uniqueItems } = require('./common');
 const READING_STATUSES = ['PENDING', 'READING', 'READ', 'ABANDONED'];
 const FORMATS = ['PHYSICAL', 'DIGITAL'];
 
+// Orden alfabético español. MongoDB solo usa un índice si la consulta y el índice tienen la misma collation.
+const COLLATION = { locale: 'es' };
+
 // Copia de los datos del catálogo (IREQ-002): permite ver la biblioteca aunque Catálogo no responda.
 const bookSnapshotSchema = new Schema(
   {
@@ -36,6 +39,7 @@ entrySchema.pre('validate', function checkOwnership() {
 });
 
 entrySchema.index({ userId: 1, bookId: 1 }, { unique: true });
-entrySchema.index({ userId: 1, createdAt: -1 });
+// Para ver la biblioteca: localiza los libros del usuario y los da ya ordenados por fecha de alta.
+entrySchema.index({ userId: 1, createdAt: -1, _id: -1 }, { collation: COLLATION });
 
-module.exports = { Entry: model('Entry', entrySchema), READING_STATUSES, FORMATS };
+module.exports = { Entry: model('Entry', entrySchema), READING_STATUSES, FORMATS, COLLATION };
