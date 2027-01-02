@@ -1,6 +1,6 @@
 # g5-library · Microservicio de Biblioteca
 
-API dummy del micro de Biblioteca de G5 (Alejandro y Javier): libros del usuario, listas y préstamos.
+Micro de Biblioteca de G5 (Alejandro y Javier): libros del usuario, listas y préstamos.
 Requisitos: `requirements/requirements-library.md` del repositorio `docs`.
 
 Stack: Node.js + Express + MongoDB (mongoose). Puerto local **8000**, base de datos `buks_library`.
@@ -35,7 +35,8 @@ Swagger: http://localhost:8000/api/v1/library/docs
 - Plan (de prueba): `X-Plan: BASIC | MEDIUM | ADVANCED` (por defecto `BASIC`).
 - Base `/api/v1/library`, sin barra final, JSON en camelCase.
 - Paginación `?limit=20&offset=0` → `{"items", "total", "limit", "offset"}`.
-- Errores `{"code", "message"}`; los de validación (400) añaden `details.fields`, con un mensaje por campo.
+- Errores `{"code", "message"}`; los de validación (400) añaden `details.fields`, con un mensaje
+  por campo, salvo si el cuerpo no es un objeto JSON válido.
 - Límites de cada plan: `src/config/plans.js`.
 
 ## Estructura
@@ -50,7 +51,7 @@ src/
   validators/         comprueban el cuerpo y los parámetros
   services/           reglas de negocio
   clients/            otros micros: Catálogo, simulado con data/books.json
-  utils/              claves del JWT, errores, planes, paginación, eventos y datos mock
+  utils/              claves del JWT, errores, planes, paginación, eventos, ISBN, búsqueda de texto y datos mock
   models/             modelos de mongoose: Entry (libro del usuario); faltan listas y préstamos
   data/               datos de prueba de Catálogo y Autenticación
 tests/

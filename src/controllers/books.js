@@ -1,3 +1,5 @@
+// Traducen entre HTTP y el servicio: validan la petición, llaman a la regla de negocio y eligen la respuesta.
+// No capturan errores: Express 5 los pasa a errorHandler, también los de funciones asíncronas.
 const books = require('../services/books');
 const { parseNewEntry, parseEntryUpdate, parseEntryQuery } = require('../validators/books');
 

@@ -48,7 +48,7 @@ const buildOpenApi = (definitions) => {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'API de Biblioteca (dummy)',
+      title: 'API de Biblioteca',
       version: '0.1.0',
       description:
         'Microservicio de Biblioteca (G5). Autenticación con el JWT de Auth (`Authorization: Bearer <token>`), ' +

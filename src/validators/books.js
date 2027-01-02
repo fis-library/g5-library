@@ -5,6 +5,7 @@ const { toIsbn13 } = require('../utils/isbn');
 const { isText, throwIfErrors, checkBody } = require('./common');
 
 const SORTS = ['createdAt', '-createdAt', 'title', '-title'];
+const BOOK_ID_MAX = 100;
 const EDITABLE = ['status', 'owned', 'wishlist', 'formats'];
 
 const oneOf = (values) => `Debe ser uno de: ${values.join(', ')}.`;
@@ -28,14 +29,14 @@ const parseNewEntry = (body) => {
   const isbn13 = isbn === undefined ? undefined : toIsbn13(isbn);
   if ((bookId === undefined) === (isbn === undefined)) {
     errors.bookId = 'Indica bookId o isbn, solo uno de los dos.';
-  } else if (bookId !== undefined && !isText(bookId, 100)) {
-    errors.bookId = 'Debe ser un texto de hasta 100 caracteres.';
+  } else if (bookId !== undefined && !isText(bookId, BOOK_ID_MAX)) {
+    errors.bookId = `Debe ser un texto de hasta ${BOOK_ID_MAX} caracteres.`;
   } else if (isbn13 === null) {
     errors.isbn = 'Debe ser un ISBN-10 o ISBN-13 válido.';
   }
   const editable = parseEditable(body, errors);
   throwIfErrors(errors);
-  return { bookId, isbn: isbn13, ...editable };
+  return { bookId: bookId?.trim(), isbn: isbn13, ...editable };
 };
 
 const parseEntryUpdate = (body) => {
@@ -56,8 +57,9 @@ const parseEntryQuery = (query) => {
   const errors = {};
   const { status, q, sort = '-createdAt' } = query;
   if (status !== undefined && !READING_STATUSES.includes(status)) errors.status = oneOf(READING_STATUSES);
-  if (q !== undefined && (typeof q !== 'string' || q.length > 200)) {
-    errors.q = 'Debe ser un texto de hasta 200 caracteres.';
+  // MongoDB no admite el carácter nulo en una expresión regular y daría un 500.
+  if (q !== undefined && (typeof q !== 'string' || q.length > 200 || q.includes('\0'))) {
+    errors.q = 'Debe ser un texto de hasta 200 caracteres, sin caracteres nulos.';
   }
   if (!SORTS.includes(sort)) errors.sort = oneOf(SORTS);
   const owned = parseBoolean(query, 'owned', errors);
@@ -67,4 +69,4 @@ const parseEntryQuery = (query) => {
   return { status, owned, wishlist, q, sort, ...page };
 };
 
-module.exports = { parseNewEntry, parseEntryUpdate, parseEntryQuery, SORTS };
+module.exports = { parseNewEntry, parseEntryUpdate, parseEntryQuery, SORTS, BOOK_ID_MAX };

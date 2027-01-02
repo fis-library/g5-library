@@ -12,7 +12,10 @@ const toJSON = {
 
 // autoIndex y autoCreate desactivados: mongoose lo intentaría una sola vez al cargar el modelo y, si MongoDB
 // tarda en arrancar, no lo reintenta. Los índices los crea db.js al conectar.
-const schemaOptions = { timestamps: true, toJSON, autoIndex: false, autoCreate: false };
+//
+// optimisticConcurrency: save() falla con VersionError si otro cambio se ha guardado después de leer el
+// documento. Sin ello, dos ediciones a la vez se mezclarían campo a campo y podrían incumplir las reglas.
+const schemaOptions = { timestamps: true, toJSON, autoIndex: false, autoCreate: false, optimisticConcurrency: true };
 
 const requiredText = (maxlength) => ({ type: String, required: true, trim: true, maxlength });
 

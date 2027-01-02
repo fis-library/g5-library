@@ -6,7 +6,7 @@ const app = require('../../src/app');
 const db = require('../../src/db');
 const catalogue = require('../../src/clients/catalogue');
 const events = require('../../src/utils/events');
-const { Entry } = require('../../src/models');
+const { Entry, COLLATION } = require('../../src/models');
 
 const BASE = '/api/v1/library/books';
 const id = (n) => `e${String(n).padStart(23, '0')}`;
@@ -21,6 +21,7 @@ const entry = (n, userId, bookId, title, authors, extra) => ({
   bookId,
   book: { title, authors },
   createdAt: new Date(Date.UTC(2026, 10, n)),
+  updatedAt: new Date(Date.UTC(2026, 10, n)),
   ...extra,
 });
 const ENTRIES = [
@@ -38,7 +39,7 @@ beforeAll(testDb.open);
 afterAll(testDb.close);
 beforeEach(async () => {
   await Entry.deleteMany({});
-  await Entry.create(ENTRIES);
+  await Entry.create(ENTRIES, { timestamps: false }); // Conserva las fechas de ENTRIES.
   publish = jest.spyOn(events, 'publish').mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
@@ -89,7 +90,14 @@ describe('GET /books', () => {
     expect(new Set(pages.flatMap((p) => p.body.items.map((e) => e.id))).size).toBe(5);
   });
 
-  test.each(['status=read', 'owned=si', 'wishlist=1', 'sort=author', 'limit=0', 'limit=101', 'limit=a', 'offset=-1', 'q=a&q=b'])(
+  test('ver la biblioteca lee solo los libros que devuelve, no toda la colección', async () => {
+    await Entry.insertMany(Array.from({ length: 50 }, (_, i) => entry(100 + i, 'u_300', `b_${i}`, 'Otro', [])));
+    const { executionStats } = await Entry.find({ userId: 'u_123' })
+      .sort({ createdAt: -1, _id: -1 }).collation(COLLATION).limit(2).explain('executionStats');
+    expect(executionStats.totalDocsExamined).toBe(2);
+  });
+
+  test.each(['status=read', 'owned=si', 'wishlist=1', 'sort=author', 'limit=0', 'limit=101', 'limit=a', 'offset=-1', 'q=a&q=b', 'q=%00'])(
     'rechaza ?%s',
     async (query) => {
       const res = await user.get(`?${query}`);
@@ -123,11 +131,17 @@ describe('POST /books', () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  test('al añadirlo ya leído, publica el estado sin fecha', async () => {
-    await empty.post('', { bookId: 'bk_0001', status: 'READ' });
+  test.each(['READING', 'READ', 'ABANDONED'])('al añadirlo ya en %s, publica el estado sin fecha', async (status) => {
+    expect((await empty.post('', { bookId: 'bk_0001', status })).status).toBe(201);
     expect(publish.mock.calls).toEqual([
-      ['library.book.status_changed', { userId: 'u_203', bookId: 'bk_0001', previousStatus: null, status: 'READ', completedAt: null }],
+      ['library.book.status_changed', { userId: 'u_203', bookId: 'bk_0001', previousStatus: null, status, completedAt: null }],
     ]);
+  });
+
+  test('ignora los espacios alrededor de bookId', async () => {
+    const res = await empty.post('', { bookId: '  bk_0001  ' });
+    expect(res.status).toBe(201);
+    expect(res.body.bookId).toBe('bk_0001');
   });
 
   test.each(['978-84-397-1108-7', '8439711085'])('añade por ISBN: %s', async (isbn) => {
@@ -221,15 +235,38 @@ describe('PUT /books/:entryId', () => {
     await user.put(`/${id(5)}`, { status: 'PENDING' });
     expect(publish).not.toHaveBeenCalled();
     const read = await user.put(`/${id(5)}`, { status: 'READ' });
-    await user.put(`/${id(5)}`, { status: 'READING' });
+    await user.put(`/${id(5)}`, { status: 'ABANDONED' });
     const data = { userId: 'u_123', bookId: 'bk_0008' };
     expect(publish.mock.calls).toEqual([
       [
         'library.book.status_changed',
         { ...data, previousStatus: 'PENDING', status: 'READ', completedAt: read.body.updatedAt },
       ],
-      ['library.book.status_changed', { ...data, previousStatus: 'READ', status: 'READING', completedAt: null }],
+      ['library.book.status_changed', { ...data, previousStatus: 'READ', status: 'ABANDONED', completedAt: null }],
     ]);
+  });
+
+  test('dos ediciones a la vez: una se guarda y la otra recibe 409', async () => {
+    // Ninguna guarda hasta que las dos han leído: así parten siempre de la misma versión.
+    const save = Entry.prototype.save;
+    let release;
+    const bothRead = new Promise((resolve) => { release = resolve; });
+    let waiting = 0;
+    jest.spyOn(Entry.prototype, 'save').mockImplementation(async function saveTogether() {
+      waiting += 1;
+      if (waiting === 2) release();
+      await bothRead;
+      return save.call(this);
+    });
+    const results = await Promise.all([
+      user.put(`/${id(4)}`, { status: 'READING', owned: true }),
+      user.put(`/${id(4)}`, { status: 'READING', wishlist: true }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(results.find((r) => r.status === 409).body.code).toBe('CONFLICT');
+    const saved = await Entry.findById(id(4));
+    expect(saved.owned && saved.wishlist).toBe(false);
+    expect(publish).toHaveBeenCalledTimes(1);
   });
 
   test('404 si se quita mientras se edita', async () => {
@@ -276,11 +313,6 @@ describe('fallos', () => {
     const res = await user.get();
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('DEPENDENCY_UNAVAILABLE');
-  });
-
-  test('409 si el libro cambia mientras se edita', async () => {
-    jest.spyOn(Entry.prototype, 'save').mockRejectedValue(failWith('VersionError'));
-    expect((await user.put(`/${id(1)}`, { status: 'READ', owned: true })).body.code).toBe('CONFLICT');
   });
 
   test('500 sin detalles ante un error inesperado', async () => {

@@ -1,6 +1,6 @@
 // Esquemas y parámetros del documento OpenAPI.
 const { READING_STATUSES, FORMATS } = require('./models');
-const { SORTS } = require('./validators/books');
+const { SORTS, BOOK_ID_MAX } = require('./validators/books');
 const { DEFAULT_LIMIT, MAX_LIMIT } = require('./utils/pagination');
 
 const text = { type: 'string' };
@@ -55,7 +55,8 @@ const schemas = {
   NewEntry: {
     type: 'object',
     description: 'Con `bookId` (libro del catálogo) o con `isbn`, solo uno de los dos.',
-    properties: { bookId: text, isbn: { ...text, description: 'ISBN-10 o ISBN-13' }, ...editable },
+    properties: { bookId: { ...text, maxLength: BOOK_ID_MAX }, isbn: { ...text, description: 'ISBN-10 o ISBN-13' }, ...editable },
+    oneOf: [{ required: ['bookId'] }, { required: ['isbn'] }],
     example: { bookId: 'bk_0004', status: 'READING', owned: true, formats: ['PHYSICAL'] },
   },
   EntryUpdate: {

@@ -2,7 +2,7 @@
 // Pendiente, cuando existan Loan y BookList: no quitar un libro prestado ni su «lo tengo» (409), y
 // sacarlo de las listas al quitarlo.
 const { isValidObjectId } = require('mongoose');
-const { Entry } = require('../models');
+const { Entry, COLLATION } = require('../models');
 const catalogue = require('../clients/catalogue');
 const events = require('../utils/events');
 const ApiError = require('../utils/apiError');
@@ -22,7 +22,7 @@ const list = async (userId, { status, owned, wishlist, q, sort, limit, offset })
   const field = sort.endsWith('title') ? 'book.title' : 'createdAt';
   const [items, total] = await Promise.all([
     // _id desempata: sin él, un libro podría repetirse entre páginas.
-    Entry.find(filter).sort({ [field]: direction, _id: direction }).collation({ locale: 'es' }).skip(offset).limit(limit),
+    Entry.find(filter).sort({ [field]: direction, _id: direction }).collation(COLLATION).skip(offset).limit(limit),
     Entry.countDocuments(filter),
   ]);
   return { items, total, limit, offset };
@@ -75,8 +75,8 @@ const update = async (userId, entryId, editable) => {
   try {
     await entry.set(editable).save();
   } catch (err) {
-    // Se ha quitado mientras se editaba.
-    if (err.name === 'DocumentNotFoundError') throw entryNotFound();
+    // Otro cambio se ha adelantado: si lo ha quitado es un 404; si lo ha editado, errorHandler responde 409.
+    if (err.name === 'VersionError' && !(await Entry.exists({ _id: entry._id }))) throw entryNotFound();
     throw err;
   }
   if (entry.status !== previousStatus) publishStatus(entry, previousStatus);
