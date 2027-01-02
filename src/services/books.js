@@ -85,7 +85,9 @@ const update = async (userId, entryId, editable) => {
 
 const remove = async (userId, entryId) => {
   const entry = await get(userId, entryId);
-  await entry.deleteOne();
+  const { deletedCount } = await entry.deleteOne();
+  // Otra petición lo ha quitado después de leerlo.
+  if (deletedCount === 0) throw entryNotFound();
 };
 
 module.exports = { list, get, add, update, remove };

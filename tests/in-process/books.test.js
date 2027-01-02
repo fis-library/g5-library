@@ -302,6 +302,17 @@ describe('DELETE /books/:entryId', () => {
     expect((await user.get()).body.total).toBe(4);
     expect((await user.delete(`/${id(2)}`)).status).toBe(404);
   });
+
+  test('404 si otra petición lo quita a la vez', async () => {
+    const { deleteOne } = Entry.prototype;
+    jest.spyOn(Entry.prototype, 'deleteOne').mockImplementation(async function deleteAfterDelete() {
+      await Entry.collection.deleteOne({ _id: this._id });
+      return deleteOne.call(this);
+    });
+    const res = await user.delete(`/${id(2)}`);
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('ENTRY_NOT_FOUND');
+  });
 });
 
 describe('fallos', () => {
